@@ -1,0 +1,5 @@
+package = cwl
+headers = cwl.h
+headerFilter = cwl.h
+staticLibraries = libcwl.a
+linkerOpts = -L/usr/lib -L/usr/lib64 -lwayland-client -lwayland-egl -lEGL -lGL -lxkbcommon -lfontconfig --allow-shlib-undefined --wrap=_Z23GrGLMakeNativeInterfacev

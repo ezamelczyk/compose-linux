@@ -1,0 +1,4 @@
+[submodule "upstream"]
+	path = upstream
+	url = https://github.com/JetBrains/compose-multiplatform-core.git
+	shallow = true
