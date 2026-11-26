@@ -24,6 +24,7 @@ import androidx.compose.ui.input.key.KeyEvent
 // TODO(b/1564937)
 internal actual fun isCopyKeyEvent(keyEvent: KeyEvent): Boolean =
     TODO("implement native isCopyKeyEvent")
+
 /*
     keyEvent.key == Key.C && when (DesktopPlatform.Current) {
         DesktopPlatform.MacOS -> keyEvent.isMetaPressed
@@ -31,9 +32,7 @@ internal actual fun isCopyKeyEvent(keyEvent: KeyEvent): Boolean =
     } || keyEvent.key == Key.Copy
 */
 
-/**
- * Magnification is not supported on desktop.
- */
+/** Magnification is not supported on desktop. */
 internal actual fun Modifier.selectionMagnifier(manager: SelectionManager): Modifier = this
 
 // TODO https://youtrack.jetbrains.com/issue/CMP-7819

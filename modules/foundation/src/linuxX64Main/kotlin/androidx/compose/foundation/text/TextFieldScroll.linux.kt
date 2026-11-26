@@ -32,11 +32,12 @@ internal actual fun Modifier.textFieldScroll(
     textFieldValue: TextFieldValue,
     visualTransformation: VisualTransformation,
     overscrollEffect: OverscrollEffect?,
-    textLayoutResultProvider: () -> TextLayoutResultProxy?
-): Modifier = defaultTextFieldScroll(
-    scrollerPosition,
-    textFieldValue,
-    visualTransformation,
-    overscrollEffect,
-    textLayoutResultProvider,
-)
+    textLayoutResultProvider: () -> TextLayoutResultProxy?,
+): Modifier =
+    defaultTextFieldScroll(
+        scrollerPosition,
+        textFieldValue,
+        visualTransformation,
+        overscrollEffect,
+        textLayoutResultProvider,
+    )

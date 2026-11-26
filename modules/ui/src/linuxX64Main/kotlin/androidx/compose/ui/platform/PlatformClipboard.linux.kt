@@ -28,15 +28,18 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
 
 /**
- * The Wayland selection (Ctrl+C / Ctrl+V clipboard) as plain UTF-8 text.
- * Wayland only lets the focused client set or read it, so this goes through the window that
- * last had keyboard focus.
+ * The Wayland selection (Ctrl+C / Ctrl+V clipboard) as plain UTF-8 text. Wayland only lets the
+ * focused client set or read it, so this goes through the window that last had keyboard focus.
  */
 actual class NativeClipboard internal constructor() {
     fun getText(): String? {
         val window = LinuxWindows.clipboardWindow ?: return null
         val raw = cwl_clipboard_get(window) ?: return null
-        return try { raw.toKString() } finally { cwl_free(raw) }
+        return try {
+            raw.toKString()
+        } finally {
+            cwl_free(raw)
+        }
     }
 
     fun setText(text: String?) {
@@ -49,10 +52,17 @@ private val sharedClipboard = NativeClipboard()
 
 @Suppress("DEPRECATION")
 private class LinuxClipboardManager : ClipboardManager {
-    override fun getText(): AnnotatedString? = sharedClipboard.getText()?.let { AnnotatedString(it) }
-    override fun setText(annotatedString: AnnotatedString) = sharedClipboard.setText(annotatedString.text)
+    override fun getText(): AnnotatedString? =
+        sharedClipboard.getText()?.let { AnnotatedString(it) }
+
+    override fun setText(annotatedString: AnnotatedString) =
+        sharedClipboard.setText(annotatedString.text)
+
     override fun hasText(): Boolean = !sharedClipboard.getText().isNullOrEmpty()
-    override fun getClip(): ClipEntry? = sharedClipboard.getText()?.let { ClipEntry.withPlainText(it) }
+
+    override fun getClip(): ClipEntry? =
+        sharedClipboard.getText()?.let { ClipEntry.withPlainText(it) }
+
     @Suppress("GetterSetterNames")
     override fun setClip(clipEntry: ClipEntry?) = sharedClipboard.setText(clipEntry?.plainText)
 }
@@ -61,7 +71,8 @@ internal class LinuxPlatformClipboard : Clipboard {
     override suspend fun getClipEntry(): ClipEntry? =
         sharedClipboard.getText()?.takeIf { it.isNotEmpty() }?.let { ClipEntry.withPlainText(it) }
 
-    override suspend fun setClipEntry(clipEntry: ClipEntry?) = sharedClipboard.setText(clipEntry?.plainText)
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) =
+        sharedClipboard.setText(clipEntry?.plainText)
 
     override val nativeClipboard: NativeClipboard
         get() = sharedClipboard
@@ -79,8 +90,7 @@ actual class ClipEntry internal constructor() {
 
     internal var plainText: String? = null
 
-    @ExperimentalComposeUiApi
-    fun getPlainText(): String? = plainText
+    @ExperimentalComposeUiApi fun getPlainText(): String? = plainText
 
     companion object {
         @ExperimentalComposeUiApi

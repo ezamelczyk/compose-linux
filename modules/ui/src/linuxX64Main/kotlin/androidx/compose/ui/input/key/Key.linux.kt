@@ -23,7 +23,7 @@ import androidx.compose.ui.input.key.Key.Companion.Number
  * (linux/input-event-codes.h), as delivered by Wayland and libinput.
  *
  * @param keyCode an integer code representing the key pressed. Note: This keycode can be used to
- * uniquely identify a hardware key.
+ *   uniquely identify a hardware key.
  */
 actual value class Key(val keyCode: Long) {
     actual companion object {
@@ -328,8 +328,8 @@ actual value class Key(val keyCode: Long) {
         /**
          * Num Lock key.
          *
-         * This is the Num Lock key; it is different from [Number].
-         * This key alters the behavior of other keys on the numeric keypad.
+         * This is the Num Lock key; it is different from [Number]. This key alters the behavior of
+         * other keys on the numeric keypad.
          */
         actual val NumLock = Key(69)
 

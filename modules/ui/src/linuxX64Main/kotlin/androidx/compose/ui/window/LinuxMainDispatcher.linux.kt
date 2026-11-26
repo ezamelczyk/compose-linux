@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalForeignApi::class, InternalCoroutinesApi::class, ExperimentalCoroutinesApi::class)
+@file:OptIn(
+    ExperimentalForeignApi::class,
+    InternalCoroutinesApi::class,
+    ExperimentalCoroutinesApi::class,
+)
 
 package androidx.compose.ui.window
 
@@ -36,8 +40,8 @@ import kotlinx.coroutines.Runnable
 
 /**
  * The UI thread's dispatcher: the thread running [application]. Work posted from any thread is
- * queued and the event loop is woken through an eventfd. kotlinx.coroutines has no
- * Dispatchers.Main on Linux, so Compose uses this instead.
+ * queued and the event loop is woken through an eventfd. kotlinx.coroutines has no Dispatchers.Main
+ * on Linux, so Compose uses this instead.
  */
 object LinuxMainDispatcher : MainCoroutineDispatcher(), Delay {
     private val lock = SynchronizedObject()
@@ -49,14 +53,19 @@ object LinuxMainDispatcher : MainCoroutineDispatcher(), Delay {
     /** Polled by the event loop; becomes readable when work is posted. */
     internal val wakeFd: Int = cwl_wakefd_create()
 
-    private class Timer(val deadlineMs: Long, val seq: Long, val block: Runnable) : DisposableHandle {
+    private class Timer(val deadlineMs: Long, val seq: Long, val block: Runnable) :
+        DisposableHandle {
         var cancelled = false
-        override fun dispose() { cancelled = true }
+
+        override fun dispose() {
+            cancelled = true
+        }
     }
 
     internal fun nowMs(): Long = clockStart.elapsedNow().inWholeMilliseconds
 
-    override val immediate: MainCoroutineDispatcher get() = this
+    override val immediate: MainCoroutineDispatcher
+        get() = this
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         synchronized(lock) { queue.addLast(block) }
@@ -64,33 +73,42 @@ object LinuxMainDispatcher : MainCoroutineDispatcher(), Delay {
     }
 
     private fun schedule(timeMillis: Long, block: Runnable): Timer {
-        val timer = synchronized(lock) {
-            val t = Timer(nowMs() + timeMillis.coerceAtLeast(0), timerSeq++, block)
-            // Keep sorted by deadline, FIFO among equal deadlines.
-            var i = timers.size
-            while (i > 0 && timers[i - 1].deadlineMs > t.deadlineMs) i--
-            timers.add(i, t)
-            t
-        }
+        val timer =
+            synchronized(lock) {
+                val t = Timer(nowMs() + timeMillis.coerceAtLeast(0), timerSeq++, block)
+                // Keep sorted by deadline, FIFO among equal deadlines.
+                var i = timers.size
+                while (i > 0 && timers[i - 1].deadlineMs > t.deadlineMs) i--
+                timers.add(i, t)
+                t
+            }
         cwl_wakefd_signal(wakeFd)
         return timer
     }
 
-    override fun scheduleResumeAfterDelay(timeMillis: Long, continuation: CancellableContinuation<Unit>) {
-        val timer = schedule(timeMillis, Runnable { with(continuation) { resumeUndispatched(Unit) } })
+    override fun scheduleResumeAfterDelay(
+        timeMillis: Long,
+        continuation: CancellableContinuation<Unit>,
+    ) {
+        val timer =
+            schedule(timeMillis, Runnable { with(continuation) { resumeUndispatched(Unit) } })
         continuation.invokeOnCancellation { timer.dispose() }
     }
 
-    override fun invokeOnTimeout(timeMillis: Long, block: Runnable, context: CoroutineContext): DisposableHandle =
-        schedule(timeMillis, block)
+    override fun invokeOnTimeout(
+        timeMillis: Long,
+        block: Runnable,
+        context: CoroutineContext,
+    ): DisposableHandle = schedule(timeMillis, block)
 
     /** Milliseconds until the next piece of work is due: 0 = now, -1 = nothing scheduled. */
-    internal fun nextTimeoutMs(): Int = synchronized(lock) {
-        if (queue.isNotEmpty()) return@synchronized 0
-        timers.removeAll { it.cancelled }
-        val next = timers.firstOrNull() ?: return@synchronized -1
-        (next.deadlineMs - nowMs()).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
-    }
+    internal fun nextTimeoutMs(): Int =
+        synchronized(lock) {
+            if (queue.isNotEmpty()) return@synchronized 0
+            timers.removeAll { it.cancelled }
+            val next = timers.firstOrNull() ?: return@synchronized -1
+            (next.deadlineMs - nowMs()).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+        }
 
     /** Runs the tasks queued so far and the timers that are due. Called by the event loop. */
     internal fun runPending() {

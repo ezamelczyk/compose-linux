@@ -20,8 +20,8 @@ package androidx.compose.ui.window
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
@@ -46,10 +46,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.toDpSize
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.enableSavedStateHandles
+import cnames.structs.cwl_window
 import cwl.CWL_EV_CLOSE
 import cwl.CWL_EV_CONFIGURE
 import cwl.CWL_EV_FOCUS
@@ -78,7 +79,6 @@ import cwl.cwl_set_maximized
 import cwl.cwl_set_minimized
 import cwl.cwl_set_title
 import cwl.cwl_swap
-import cnames.structs.cwl_window
 import kotlin.time.TimeSource
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -95,7 +95,11 @@ import org.jetbrains.skia.SurfaceColorFormat
 import org.jetbrains.skia.SurfaceOrigin
 
 /** How a window occupies the screen. */
-enum class WindowPlacement { Floating, Maximized, Fullscreen }
+enum class WindowPlacement {
+    Floating,
+    Maximized,
+    Fullscreen,
+}
 
 /**
  * A native Wayland window hosting Compose content.
@@ -103,7 +107,8 @@ enum class WindowPlacement { Floating, Maximized, Fullscreen }
  * Created through the [Window] composable inside [application]. All methods must be called on the
  * UI thread.
  */
-class LinuxWindow internal constructor(
+class LinuxWindow
+internal constructor(
     title: String,
     private val appId: String?,
     initialSize: DpSize,
@@ -119,7 +124,7 @@ class LinuxWindow internal constructor(
     private val event = nativeHeap.alloc<cwl_event>()
     private var disposed = false
 
-    private var frameRequested = false   // content asked for a new frame
+    private var frameRequested = false // content asked for a new frame
     private var awaitingFrameCallback = false // a frame is in flight; wait for the compositor
     private var lastSize = initialSize
     private var buttons = 0
@@ -132,22 +137,30 @@ class LinuxWindow internal constructor(
     private val frameRecomposer = FrameRecomposer(LinuxMainDispatcher) { requestFrame() }
     private val renderingScope = SingleComposeSceneRenderingScope { requestFrame() }
 
-    private val platformContext: PlatformContext = object : PlatformContext by PlatformContext.Empty() {
-        override val windowInfo get() = this@LinuxWindow.windowInfo
-        override val architectureComponentsOwner get() = archOwner
-        override val textInputService get() = this@LinuxWindow.textInputService
-        override fun setPointerIcon(pointerIcon: PointerIcon) {
-            val shape = (pointerIcon as? LinuxCursor)?.shape ?: 1
-            handle?.let { cwl_set_cursor(it, shape) }
-        }
-    }
+    private val platformContext: PlatformContext =
+        object : PlatformContext by PlatformContext.Empty() {
+            override val windowInfo
+                get() = this@LinuxWindow.windowInfo
 
-    private val scene: ComposeScene = CanvasLayersComposeScene(
-        frameRecomposer = frameRecomposer,
-        platformContext = platformContext,
-        invalidateLayout = renderingScope::onSceneInvalidation,
-        invalidateDraw = renderingScope::onSceneInvalidation,
-    )
+            override val architectureComponentsOwner
+                get() = archOwner
+
+            override val textInputService
+                get() = this@LinuxWindow.textInputService
+
+            override fun setPointerIcon(pointerIcon: PointerIcon) {
+                val shape = (pointerIcon as? LinuxCursor)?.shape ?: 1
+                handle?.let { cwl_set_cursor(it, shape) }
+            }
+        }
+
+    private val scene: ComposeScene =
+        CanvasLayersComposeScene(
+            frameRecomposer = frameRecomposer,
+            platformContext = platformContext,
+            invalidateLayout = renderingScope::onSceneInvalidation,
+            invalidateDraw = renderingScope::onSceneInvalidation,
+        )
 
     /** Window title shown by the compositor. */
     var title: String = title
@@ -177,7 +190,8 @@ class LinuxWindow internal constructor(
         }
 
     /** Current size in dp (logical pixels). */
-    val size: DpSize get() = lastSize
+    val size: DpSize
+        get() = lastSize
 
     init {
         archOwner.enableSavedStateHandles()
@@ -193,8 +207,9 @@ class LinuxWindow internal constructor(
     }
 
     private fun show() {
-        val w = cwl_open(title, appId, lastSize.width.value.toInt(), lastSize.height.value.toInt())
-            ?: error("Cannot open a Wayland window: ${cwl_last_error()?.toKString()}")
+        val w =
+            cwl_open(title, appId, lastSize.width.value.toInt(), lastSize.height.value.toInt())
+                ?: error("Cannot open a Wayland window: ${cwl_last_error()?.toKString()}")
         handle = w
         cwl_make_current(w)
         gpu = DirectContext.makeGL()
@@ -211,7 +226,8 @@ class LinuxWindow internal constructor(
         gpu = null
         handle?.let { cwl_close(it) }
         handle = null
-        if (LinuxWindows.clipboardWindow != null && windowInfo.isWindowFocused) LinuxWindows.clipboardWindow = null
+        if (LinuxWindows.clipboardWindow != null && windowInfo.isWindowFocused)
+            LinuxWindows.clipboardWindow = null
         windowInfo.isWindowFocused = false
     }
 
@@ -238,7 +254,8 @@ class LinuxWindow internal constructor(
         LinuxWindows.loop.wake()
     }
 
-    internal val nativeHandle: CPointer<cwl_window>? get() = handle
+    internal val nativeHandle: CPointer<cwl_window>?
+        get() = handle
 
     /** Drains Wayland events queued for this window. */
     internal fun processEvents() {
@@ -264,33 +281,36 @@ class LinuxWindow internal constructor(
                 CWL_EV_POINTER_LEAVE.toInt() -> pointer(PointerEventType.Exit)
                 CWL_EV_POINTER_MOTION.toInt() -> pointer(PointerEventType.Move)
                 CWL_EV_POINTER_BUTTON.toInt() -> onButton()
-                CWL_EV_POINTER_AXIS.toInt() -> pointer(
-                    PointerEventType.Scroll,
-                    scroll = Offset(event.dx.toFloat(), event.dy.toFloat()),
-                )
+                CWL_EV_POINTER_AXIS.toInt() ->
+                    pointer(
+                        PointerEventType.Scroll,
+                        scroll = Offset(event.dx.toFloat(), event.dy.toFloat()),
+                    )
             }
         }
     }
 
     private fun syncPlacementFromCompositor(states: Int) {
         // Reflect compositor-driven changes (e.g. the user un-maximizing via the title bar).
-        val actual = when {
-            states and CWL_STATE_FULLSCREEN.toInt() != 0 -> WindowPlacement.Fullscreen
-            states and CWL_STATE_MAXIMIZED.toInt() != 0 -> WindowPlacement.Maximized
-            else -> WindowPlacement.Floating
-        }
+        val actual =
+            when {
+                states and CWL_STATE_FULLSCREEN.toInt() != 0 -> WindowPlacement.Fullscreen
+                states and CWL_STATE_MAXIMIZED.toInt() != 0 -> WindowPlacement.Maximized
+                else -> WindowPlacement.Floating
+            }
         if (actual != placement) {
             LinuxWindows.placementChanged(this, actual)
         }
     }
 
     private fun onKey() {
-        val keyEvent = linuxKeyEvent(
-            keycode = event.keycode.toInt(),
-            pressed = event.pressed != 0,
-            text = event.text.toKString(),
-            mods = event.mods.toInt(),
-        )
+        val keyEvent =
+            linuxKeyEvent(
+                keycode = event.keycode.toInt(),
+                pressed = event.pressed != 0,
+                text = event.text.toKString(),
+                mods = event.mods.toInt(),
+            )
         windowInfo.keyboardModifiers = linuxKeyboardModifiers(event.mods.toInt())
         if (onPreviewKeyEvent(keyEvent)) return
         if (scene.sendKeyEvent(keyEvent)) return
@@ -298,20 +318,28 @@ class LinuxWindow internal constructor(
     }
 
     private fun onButton() {
-        val button = when (event.button.toInt()) {
-            0x110 -> PointerButton.Primary
-            0x111 -> PointerButton.Secondary
-            0x112 -> PointerButton.Tertiary
-            0x113 -> PointerButton.Back
-            0x114 -> PointerButton.Forward
-            else -> PointerButton(event.button.toInt() - 0x110)
-        }
+        val button =
+            when (event.button.toInt()) {
+                0x110 -> PointerButton.Primary
+                0x111 -> PointerButton.Secondary
+                0x112 -> PointerButton.Tertiary
+                0x113 -> PointerButton.Back
+                0x114 -> PointerButton.Forward
+                else -> PointerButton(event.button.toInt() - 0x110)
+            }
         val mask = 1 shl button.index
         buttons = if (event.pressed != 0) buttons or mask else buttons and mask.inv()
-        pointer(if (event.pressed != 0) PointerEventType.Press else PointerEventType.Release, button = button)
+        pointer(
+            if (event.pressed != 0) PointerEventType.Press else PointerEventType.Release,
+            button = button,
+        )
     }
 
-    private fun pointer(type: PointerEventType, scroll: Offset = Offset.Zero, button: PointerButton? = null) {
+    private fun pointer(
+        type: PointerEventType,
+        scroll: Offset = Offset.Zero,
+        button: PointerButton? = null,
+    ) {
         pointerX = event.x
         pointerY = event.y
         val scale = scene.density.density
@@ -321,13 +349,14 @@ class LinuxWindow internal constructor(
             scrollDelta = scroll,
             timeMillis = event.time_ms.toLong().takeIf { it != 0L } ?: LinuxMainDispatcher.nowMs(),
             type = PointerType.Mouse,
-            buttons = PointerButtons(
-                isPrimaryPressed = buttons and (1 shl PointerButton.Primary.index) != 0,
-                isSecondaryPressed = buttons and (1 shl PointerButton.Secondary.index) != 0,
-                isTertiaryPressed = buttons and (1 shl PointerButton.Tertiary.index) != 0,
-                isBackPressed = buttons and (1 shl PointerButton.Back.index) != 0,
-                isForwardPressed = buttons and (1 shl PointerButton.Forward.index) != 0,
-            ),
+            buttons =
+                PointerButtons(
+                    isPrimaryPressed = buttons and (1 shl PointerButton.Primary.index) != 0,
+                    isSecondaryPressed = buttons and (1 shl PointerButton.Secondary.index) != 0,
+                    isTertiaryPressed = buttons and (1 shl PointerButton.Tertiary.index) != 0,
+                    isBackPressed = buttons and (1 shl PointerButton.Back.index) != 0,
+                    isForwardPressed = buttons and (1 shl PointerButton.Forward.index) != 0,
+                ),
             keyboardModifiers = linuxKeyboardModifiers(event.mods.toInt()),
             button = button,
         )
@@ -345,11 +374,24 @@ class LinuxWindow internal constructor(
         if (px.width <= 0 || px.height <= 0) return
         if (surface == null || px != surfaceSize) {
             releaseSurface()
-            val rt = BackendRenderTarget.makeGL(px.width, px.height, 0, 8, cwl_gl_framebuffer(), FramebufferFormat.GR_GL_RGBA8)
+            val rt =
+                BackendRenderTarget.makeGL(
+                    px.width,
+                    px.height,
+                    0,
+                    8,
+                    cwl_gl_framebuffer(),
+                    FramebufferFormat.GR_GL_RGBA8,
+                )
             target = rt
-            surface = Surface.makeFromBackendRenderTarget(
-                context, rt, SurfaceOrigin.BOTTOM_LEFT, SurfaceColorFormat.RGBA_8888, ColorSpace.sRGB,
-            ) ?: error("Cannot create a Skia surface for ${px.width}x${px.height}")
+            surface =
+                Surface.makeFromBackendRenderTarget(
+                    context,
+                    rt,
+                    SurfaceOrigin.BOTTOM_LEFT,
+                    SurfaceColorFormat.RGBA_8888,
+                    ColorSpace.sRGB,
+                ) ?: error("Cannot create a Skia surface for ${px.width}x${px.height}")
             surfaceSize = px
         }
         val surface = surface!!
@@ -387,6 +429,7 @@ class LinuxWindow internal constructor(
     private companion object {
         val debug = platform.posix.getenv("COMPOSE_LINUX_DEBUG") != null
         val clockStart = TimeSource.Monotonic.markNow()
+
         fun frameTimeNanos(): Long = clockStart.elapsedNow().inWholeNanoseconds
     }
 }
@@ -402,14 +445,19 @@ internal object LinuxWindows {
     /** Placement changes made by the compositor, delivered to the owning [WindowState]. */
     private val placementListeners = mutableMapOf<LinuxWindow, (WindowPlacement) -> Unit>()
 
-    fun register(window: LinuxWindow) { windows += window }
+    fun register(window: LinuxWindow) {
+        windows += window
+    }
+
     fun unregister(window: LinuxWindow) {
         windows -= window
         placementListeners -= window
     }
+
     fun onPlacementChanged(window: LinuxWindow, listener: (WindowPlacement) -> Unit) {
         placementListeners[window] = listener
     }
+
     fun placementChanged(window: LinuxWindow, placement: WindowPlacement) {
         placementListeners[window]?.invoke(placement)
     }

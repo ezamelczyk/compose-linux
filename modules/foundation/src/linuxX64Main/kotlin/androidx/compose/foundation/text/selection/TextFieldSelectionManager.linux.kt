@@ -19,14 +19,10 @@ package androidx.compose.foundation.text.selection
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 
-/**
- * Magnification is not supported on desktop.
- */
+/** Magnification is not supported on desktop. */
 internal actual fun Modifier.textFieldMagnifier(manager: TextFieldSelectionManager): Modifier = this
 
-/**
- * Whether the selection handle is in the visible bound of the TextField.
- */
+/** Whether the selection handle is in the visible bound of the TextField. */
 internal actual fun TextFieldSelectionManager.isSelectionHandleInVisibleBound(
     isStartHandle: Boolean
 ): Boolean = isSelectionHandleInVisibleBoundDefault(isStartHandle)

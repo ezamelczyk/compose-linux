@@ -60,6 +60,19 @@ samples/hello/build/bin/linuxX64/debugExecutable/hello.kexe
 
 Set `COMPOSE_LINUX_DEBUG=1` to trace frames and the event loop.
 
+## Repo rules
+
+`./gradlew check` must pass before pushing:
+
+- **Formatting:** [Spotless](https://github.com/diffplug/spotless) with
+  [ktfmt](https://github.com/facebook/ktfmt), kotlinlang style. Run `./gradlew spotlessApply` to fix it.
+- **Static analysis:** [detekt](https://detekt.dev) 2.0 (alpha), using the defaults plus
+  `config/detekt/detekt.yml`.
+
+Both cover only this repository's own Kotlin: `modules/*/src/linuxX64Main`, `samples` and `buildSrc`. They never
+touch `upstream/`. Replacements of upstream files (`modules/*/src/<other set>/…`) are also left alone, so they
+stay easy to diff against upstream.
+
 ## Not done yet
 
 - Text input methods (IME/compose sequences beyond what xkbcommon gives per key).

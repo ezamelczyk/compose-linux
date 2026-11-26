@@ -35,12 +35,13 @@ internal class LinuxTextInputService : androidx.compose.ui.text.input.PlatformTe
         value: TextFieldValue,
         imeOptions: ImeOptions,
         onEditCommand: (List<EditCommand>) -> Unit,
-        onImeActionPerformed: (ImeAction) -> Unit
+        onImeActionPerformed: (ImeAction) -> Unit,
     ) {
-        currentInput = CurrentInput(
-            value,
-            onEditCommand
-        )
+        currentInput =
+            CurrentInput(
+                value,
+                onEditCommand,
+            )
     }
 
     override fun stopInput() {
@@ -48,11 +49,11 @@ internal class LinuxTextInputService : androidx.compose.ui.text.input.PlatformTe
     }
 
     override fun showSoftwareKeyboard() {
-        //do nothing
+        // do nothing
     }
 
     override fun hideSoftwareKeyboard() {
-        //do nothing
+        // do nothing
     }
 
     override fun updateState(oldValue: TextFieldValue?, newValue: TextFieldValue) {

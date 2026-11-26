@@ -1,8 +1,11 @@
-composeLinuxModule("ui/ui-unit", listOf(
-    "nonAndroidMain" to listOf("commonMain"),
-    "nonJvmMain" to listOf("nonAndroidMain"),
-    "nativeMain" to listOf("nonJvmMain"),
-)) { set ->
+composeLinuxModule(
+    "ui/ui-unit",
+    listOf(
+        "nonAndroidMain" to listOf("commonMain"),
+        "nonJvmMain" to listOf("nonAndroidMain"),
+        "nativeMain" to listOf("nonJvmMain"),
+    ),
+) { set ->
     when (set) {
         "commonMain" -> {
             api("androidx.annotation:annotation:${V.annotation}")

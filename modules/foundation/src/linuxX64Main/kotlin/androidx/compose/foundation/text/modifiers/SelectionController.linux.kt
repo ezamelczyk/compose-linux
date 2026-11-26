@@ -22,5 +22,5 @@ import androidx.compose.ui.layout.LayoutCoordinates
 
 internal actual fun SelectionRegistrar.makeSelectionModifier(
     selectableId: Long,
-    layoutCoordinatesProvider: () -> LayoutCoordinates?
+    layoutCoordinatesProvider: () -> LayoutCoordinates?,
 ): Modifier = makeDefaultSelectionModifier(selectableId, layoutCoordinatesProvider)

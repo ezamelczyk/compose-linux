@@ -1,0 +1,55 @@
+# compose-linux detekt rules: the detekt defaults (buildUponDefaultConfig) plus the overrides below.
+
+naming:
+  MatchingDeclarationName:
+    # Platform files follow upstream Compose's `<Name>.<platform>.kt` convention.
+    excludes: ['**/linuxX64Main/**']
+  FunctionNaming:
+    # Composables are PascalCase.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    # CompositionLocals and other top-level vals are PascalCase by convention.
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+complexity:
+  LongParameterList:
+    # Composables take many parameters (modifiers, callbacks, state) by design.
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    # Key/button mapping tables are long `when`s with trivial branches; composables branch per
+    # optional UI section.
+    ignoreSimpleWhenEntries: true
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # State holders (AppState, StoreState) group one input handler per screen element.
+    allowedFunctionsPerClass: 25
+    allowedFunctionsPerFile: 25
+    ignorePrivate: true
+
+style:
+  ForbiddenComment:
+    # TODOs carried over from upstream reference their tracker (b/123, CMP-123, URLs).
+    allowedPatterns: 'https?://|b/\d+|CMP-\d+'
+  MagicNumber:
+    # UI code is full of dp/sp/colour literals; keep the rule for logic code.
+    ignoreAnnotated: ['Composable']
+    ignoreEnums: true
+    excludes: ['**/linuxX64Test/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  UnusedPrivateFunction:
+    # @Preview-style composables may only be referenced by tooling.
+    ignoreAnnotated: ['Composable']
+  ReturnCount:
+    # Early-return guard clauses are the house style.
+    max: 4
+    excludeGuardClauses: true
+    excludeReturnFromLambda: true
+  LoopWithTooManyJumpStatements:
+    # `continue` filters at the top of a loop read better than nested ifs.
+    maxJumpCount: 3
+  ThrowsCount:
+    max: 4
+    excludeGuardClauses: true

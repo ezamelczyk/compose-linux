@@ -27,14 +27,16 @@ internal actual fun textFieldMagnifierNode(
     textFieldState: TransformedTextFieldState,
     textFieldSelectionState: TextFieldSelectionState,
     textLayoutState: TextLayoutState,
-    visible: Boolean
+    visible: Boolean,
 ): TextFieldMagnifierNode {
     return object : TextFieldMagnifierNode() {
         override fun update(
             textFieldState: TransformedTextFieldState,
             textFieldSelectionState: TextFieldSelectionState,
             textLayoutState: TextLayoutState,
-            visible: Boolean
-        ) {}
+            visible: Boolean,
+        ) {
+            // No magnifier on desktop Linux.
+        }
     }
 }

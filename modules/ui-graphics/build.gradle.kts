@@ -1,9 +1,12 @@
-composeLinuxModule("ui/ui-graphics", listOf(
-    "skikoMain" to listOf("commonMain"),
-    "skikoExcludingWebMain" to listOf("skikoMain"),
-    "nonJvmMain" to listOf("skikoMain"),
-    "nativeMain" to listOf("nonJvmMain", "skikoExcludingWebMain"),
-)) { set ->
+composeLinuxModule(
+    "ui/ui-graphics",
+    listOf(
+        "skikoMain" to listOf("commonMain"),
+        "skikoExcludingWebMain" to listOf("skikoMain"),
+        "nonJvmMain" to listOf("skikoMain"),
+        "nativeMain" to listOf("nonJvmMain", "skikoExcludingWebMain"),
+    ),
+) { set ->
     when (set) {
         "commonMain" -> {
             api("androidx.annotation:annotation:${V.annotation}")

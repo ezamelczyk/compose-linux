@@ -29,13 +29,14 @@ internal actual fun SelectionHandle(
     handlesCrossed: Boolean,
     minTouchTargetSize: DpSize,
     lineHeight: Float,
-    modifier: Modifier
-) = SkikoSelectionHandle(
-    offsetProvider = offsetProvider,
-    isStartHandle = isStartHandle,
-    direction = direction,
-    handlesCrossed = handlesCrossed,
-    minTouchTargetSize = minTouchTargetSize,
-    lineHeight = lineHeight,
-    modifier = modifier
-)
+    modifier: Modifier,
+) =
+    SkikoSelectionHandle(
+        offsetProvider = offsetProvider,
+        isStartHandle = isStartHandle,
+        direction = direction,
+        handlesCrossed = handlesCrossed,
+        minTouchTargetSize = minTouchTargetSize,
+        lineHeight = lineHeight,
+        modifier = modifier,
+    )

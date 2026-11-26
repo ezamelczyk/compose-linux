@@ -1,8 +1,12 @@
-composeLinuxModule("ui/ui-text", listOf(
-    "skikoMain" to listOf("commonMain"),
-    "nonJvmMain" to listOf("skikoMain"),
-    "nativeMain" to listOf("nonJvmMain"),
-), optIns = listOf("androidx.compose.ui.text.ExperimentalTextApi")) { set ->
+composeLinuxModule(
+    "ui/ui-text",
+    listOf(
+        "skikoMain" to listOf("commonMain"),
+        "nonJvmMain" to listOf("skikoMain"),
+        "nativeMain" to listOf("nonJvmMain"),
+    ),
+    optIns = listOf("androidx.compose.ui.text.ExperimentalTextApi"),
+) { set ->
     when (set) {
         "commonMain" -> {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:${V.coroutines}")
@@ -13,6 +17,9 @@ composeLinuxModule("ui/ui-text", listOf(
             implementation(project(":ui-util"))
             implementation("androidx.collection:collection:${V.collection}")
         }
-        "skikoMain" -> { api("org.jetbrains.skiko:skiko:${V.skiko}"); implementation("org.jetbrains.kotlinx:atomicfu:${V.atomicfu}") }
+        "skikoMain" -> {
+            api("org.jetbrains.skiko:skiko:${V.skiko}")
+            implementation("org.jetbrains.kotlinx:atomicfu:${V.atomicfu}")
+        }
     }
 }

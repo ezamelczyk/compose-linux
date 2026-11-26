@@ -20,7 +20,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.internal.hasText
 import androidx.compose.foundation.text.TextDragObserver
 import androidx.compose.foundation.text.selection.MouseSelectionObserver
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.platform.Clipboard
@@ -32,26 +31,35 @@ internal actual suspend fun TextFieldSelectionState.detectTextFieldTapGestures(
     interactionSource: MutableInteractionSource?,
     requestFocus: () -> Unit,
     showKeyboard: () -> Unit,
-) = defaultDetectTextFieldTapGestures(pointerInputScope, interactionSource, requestFocus, showKeyboard)
+) =
+    defaultDetectTextFieldTapGestures(
+        pointerInputScope,
+        interactionSource,
+        requestFocus,
+        showKeyboard,
+    )
 
 /** Runs platform-specific text selection gestures logic. */
 internal actual suspend fun TextFieldSelectionState.textFieldSelectionGestures(
     pointerInputScope: PointerInputScope,
     mouseSelectionObserver: MouseSelectionObserver,
-    textDragObserver: TextDragObserver
+    textDragObserver: TextDragObserver,
 ) = pointerInputScope.defaultTextFieldSelectionGestures(mouseSelectionObserver, textDragObserver)
 
 internal actual fun Modifier.addBasicTextFieldTextContextMenuComponents(
     state: TextFieldSelectionState,
-    coroutineScope: CoroutineScope
+    coroutineScope: CoroutineScope,
 ): Modifier = this
 
 internal actual class ClipboardPasteState actual constructor(private val clipboard: Clipboard) {
     private var _hasClip = false
     private var _hasText = false
 
-    actual val hasText: Boolean get() = _hasText
-    actual val hasClip: Boolean get() = _hasClip
+    actual val hasText: Boolean
+        get() = _hasText
+
+    actual val hasClip: Boolean
+        get() = _hasClip
 
     actual suspend fun update() {
         val nativeClipboard = clipboard.nativeClipboard

@@ -19,7 +19,6 @@ package androidx.compose.animation.core
 import kotlin.native.concurrent.ThreadLocal
 
 /** One instance per thread, so `===` tells whether two calls ran on the same thread. */
-@ThreadLocal
-private val threadToken = Any()
+@ThreadLocal private val threadToken = Any()
 
 internal actual fun getCurrentThread(): Any = threadToken

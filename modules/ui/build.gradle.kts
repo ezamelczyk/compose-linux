@@ -1,8 +1,16 @@
-composeLinuxModule("ui/ui", listOf(
-    "skikoMain" to listOf("commonMain"),
-    "nonJvmMain" to listOf("skikoMain"),
-    "nativeMain" to listOf("nonJvmMain"),
-), optIns = listOf("androidx.compose.ui.ExperimentalComposeUiApi", "androidx.compose.ui.InternalComposeUiApi")) { set ->
+composeLinuxModule(
+    "ui/ui",
+    listOf(
+        "skikoMain" to listOf("commonMain"),
+        "nonJvmMain" to listOf("skikoMain"),
+        "nativeMain" to listOf("nonJvmMain"),
+    ),
+    optIns =
+        listOf(
+            "androidx.compose.ui.ExperimentalComposeUiApi",
+            "androidx.compose.ui.InternalComposeUiApi",
+        ),
+) { set ->
     when (set) {
         "commonMain" -> {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:${V.coroutines}")
@@ -11,8 +19,11 @@ composeLinuxModule("ui/ui", listOf(
             implementation("androidx.compose.runtime:runtime:${V.runtime}")
             api("androidx.compose.runtime:runtime-retain:${V.runtime}")
             api("androidx.compose.runtime:runtime-saveable:${V.runtime}")
-            api(project(":ui-geometry")); api(project(":ui-graphics")); api(project(":ui-text"))
-            api(project(":ui-unit")); api(project(":ui-util"))
+            api(project(":ui-geometry"))
+            api(project(":ui-graphics"))
+            api(project(":ui-text"))
+            api(project(":ui-unit"))
+            api(project(":ui-util"))
             api("androidx.lifecycle:lifecycle-runtime-compose:${V.lifecycle}")
             api("androidx.savedstate:savedstate-compose:${V.savedstate}")
         }
@@ -30,4 +41,5 @@ composeLinuxModule("ui/ui", listOf(
         }
     }
 }
+
 cwlInterop()

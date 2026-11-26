@@ -22,8 +22,8 @@ import platform.posix.getenv
 
 /**
  * Linux has no system locale object, so [Locale] holds a parsed BCP 47 tag
- * (language[-script][-region]). The user's preferences come from the POSIX
- * environment: LANGUAGE (a colon-separated priority list), then LC_ALL, LC_MESSAGES and LANG.
+ * (language[-script][-region]). The user's preferences come from the POSIX environment: LANGUAGE (a
+ * colon-separated priority list), then LC_ALL, LC_MESSAGES and LANG.
  */
 internal actual fun createPlatformLocaleDelegate(): PlatformLocaleDelegate =
     object : PlatformLocaleDelegate {
@@ -43,13 +43,17 @@ internal fun posixToLanguageTag(posix: String): String? {
 private fun userLocales(): List<String> {
     val tags = LinkedHashSet<String>()
     env("LANGUAGE")?.split(':')?.mapNotNullTo(tags, ::posixToLanguageTag)
-    listOf("LC_ALL", "LC_MESSAGES", "LANG").firstNotNullOfOrNull(::env)?.let(::posixToLanguageTag)?.let(tags::add)
+    listOf("LC_ALL", "LC_MESSAGES", "LANG")
+        .firstNotNullOfOrNull(::env)
+        ?.let(::posixToLanguageTag)
+        ?.let(tags::add)
     if (tags.isEmpty()) tags += "en-US"
     return tags.toList()
 }
 
 @Immutable
-actual class Locale internal constructor(
+actual class Locale
+internal constructor(
     actual val language: String,
     actual val script: String,
     actual val region: String,
@@ -80,8 +84,15 @@ actual class Locale internal constructor(
 
     actual constructor(languageTag: String) : this(parse(languageTag))
 
-    private constructor(parts: Triple<String, String, String>) : this(parts.first, parts.second, parts.third)
+    private constructor(
+        parts: Triple<String, String, String>
+    ) : this(parts.first, parts.second, parts.third)
 }
+
+/** BCP 47 subtag lengths: script "Latn", region "PL" or "419". */
+private const val SCRIPT_LENGTH = 4
+private const val REGION_ALPHA_LENGTH = 2
+private const val REGION_NUMERIC_LENGTH = 3
 
 private fun parse(tag: String): Triple<String, String, String> {
     val parts = tag.replace('_', '-').split('-').filter { it.isNotEmpty() }
@@ -90,9 +101,14 @@ private fun parse(tag: String): Triple<String, String, String> {
     var region = ""
     for (part in parts.drop(1)) {
         when {
-            script.isEmpty() && region.isEmpty() && part.length == 4 && part.all(Char::isLetter) ->
+            script.isEmpty() &&
+                region.isEmpty() &&
+                part.length == SCRIPT_LENGTH &&
+                part.all(Char::isLetter) ->
                 script = part.lowercase().replaceFirstChar(Char::uppercaseChar)
-            region.isEmpty() && ((part.length == 2 && part.all(Char::isLetter)) || (part.length == 3 && part.all(Char::isDigit))) ->
+            region.isEmpty() &&
+                ((part.length == REGION_ALPHA_LENGTH && part.all(Char::isLetter)) ||
+                    (part.length == REGION_NUMERIC_LENGTH && part.all(Char::isDigit))) ->
                 region = part.uppercase()
             else -> break // variants and extensions are not modelled
         }
@@ -101,6 +117,7 @@ private fun parse(tag: String): Triple<String, String, String> {
 }
 
 // Same list as AWT's ComponentOrientation and the web target.
-private val rtlLanguages = setOf("ar", "fa", "he", "iw", "ji", "ur", "yi", "ps", "sd", "ug", "dv", "ckb")
+private val rtlLanguages =
+    setOf("ar", "fa", "he", "iw", "ji", "ur", "yi", "ps", "sd", "ug", "dv", "ckb")
 
 internal actual fun Locale.isRtl(): Boolean = language in rtlLanguages

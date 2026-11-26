@@ -20,8 +20,8 @@ import androidx.compose.ui.text.PlatformStringDelegate
 import androidx.compose.ui.text.intl.Locale
 
 /**
- * Case mapping via the Kotlin stdlib (Unicode default case mapping). The only locale-specific
- * rules that matter in practice are Turkish/Azeri dotted and dotless i, handled explicitly.
+ * Case mapping via the Kotlin stdlib (Unicode default case mapping). The only locale-specific rules
+ * that matter in practice are Turkish/Azeri dotted and dotless i, handled explicitly.
  */
 internal class LinuxStringDelegate : PlatformStringDelegate {
     private fun turkic(locale: Locale) = locale.language == "tr" || locale.language == "az"
@@ -30,13 +30,17 @@ internal class LinuxStringDelegate : PlatformStringDelegate {
         if (turkic(locale)) string.replace('i', 'İ').uppercase() else string.uppercase()
 
     override fun toLowerCase(string: String, locale: Locale): String =
-        if (turkic(locale)) string.replace('I', 'ı').replace("İ", "i").lowercase() else string.lowercase()
+        if (turkic(locale)) string.replace('I', 'ı').replace("İ", "i").lowercase()
+        else string.lowercase()
 
-    override fun capitalize(string: String, locale: Locale): String =
-        string.replaceFirstChar { if (it.isLowerCase()) toUpperCase(it.toString(), locale) else it.toString() }
+    override fun capitalize(string: String, locale: Locale): String = string.replaceFirstChar {
+        if (it.isLowerCase()) toUpperCase(it.toString(), locale) else it.toString()
+    }
 
-    override fun decapitalize(string: String, locale: Locale): String =
-        string.replaceFirstChar { toLowerCase(it.toString(), locale) }
+    override fun decapitalize(string: String, locale: Locale): String = string.replaceFirstChar {
+        toLowerCase(it.toString(), locale)
+    }
 }
 
+@Suppress("FunctionNaming") // name fixed by the common expect declaration
 internal actual fun ActualStringDelegate(): PlatformStringDelegate = LinuxStringDelegate()

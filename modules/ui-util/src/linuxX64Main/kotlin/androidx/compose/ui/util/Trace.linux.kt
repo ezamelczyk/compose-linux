@@ -21,4 +21,5 @@ actual inline fun <T> trace(sectionName: String, block: () -> T): T {
 }
 
 actual fun traceValue(tag: String, value: Long) {
+    // Tracing isn't wired to a Linux tracer.
 }

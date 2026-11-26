@@ -68,16 +68,18 @@ fun application(content: @Composable ApplicationScope.() -> Unit) {
     var running = true
     var frameRequested = true
     val loop = LinuxWindows.loop
-    val recomposer = FrameRecomposer(LinuxMainDispatcher) {
-        frameRequested = true
-        loop.wake()
-    }
-    val scope = object : ApplicationScope {
-        override fun exitApplication() {
-            running = false
+    val recomposer =
+        FrameRecomposer(LinuxMainDispatcher) {
+            frameRequested = true
             loop.wake()
         }
-    }
+    val scope =
+        object : ApplicationScope {
+            override fun exitApplication() {
+                running = false
+                loop.wake()
+            }
+        }
     val composition = Composition(UnitApplier, recomposer.compositionContext)
     composition.setContent { scope.content() }
 
@@ -120,13 +122,22 @@ fun ApplicationScope.Window(
     val currentOnCloseRequest by rememberUpdatedState(onCloseRequest)
     val currentContent by rememberUpdatedState(content)
     val window = remember {
-        LinuxWindow(title, appId, state.size, { currentOnCloseRequest() }, onPreviewKeyEvent, onKeyEvent)
+        LinuxWindow(
+            title,
+            appId,
+            state.size,
+            { currentOnCloseRequest() },
+            onPreviewKeyEvent,
+            onKeyEvent,
+        )
     }
-    val windowScope = remember(window) {
-        object : WindowScope {
-            override val window: LinuxWindow get() = window
+    val windowScope =
+        remember(window) {
+            object : WindowScope {
+                override val window: LinuxWindow
+                    get() = window
+            }
         }
-    }
     DisposableEffect(window) {
         window.setContent { windowScope.currentContent() }
         LinuxWindows.onPlacementChanged(window) { state.placement = it }
@@ -151,19 +162,23 @@ fun rememberWindowState(
 /** Windows are created by effects, so the application composition has no nodes. */
 private object UnitApplier : AbstractApplier<Unit>(Unit) {
     override fun insertTopDown(index: Int, instance: Unit) = Unit
+
     override fun insertBottomUp(index: Int, instance: Unit) = Unit
+
     override fun remove(index: Int, count: Int) = Unit
+
     override fun move(from: Int, to: Int, count: Int) = Unit
+
     override fun onClear() = Unit
 }
+
+private val debugLoop = platform.posix.getenv("COMPOSE_LINUX_DEBUG") != null
 
 /**
  * The UI thread's loop: runs [LinuxMainDispatcher] work, reads Wayland events for every window,
  * renders windows whose content changed (paced by compositor frame callbacks), then sleeps in
  * poll() until a window has events, work is posted, a timer is due or a key repeats.
  */
-private val debugLoop = platform.posix.getenv("COMPOSE_LINUX_DEBUG") != null
-
 internal class LinuxEventLoop {
     fun wake() = cwl_wakefd_signal(LinuxMainDispatcher.wakeFd)
 
@@ -175,36 +190,49 @@ internal class LinuxEventLoop {
             for (w in windows) w.processEvents()
             LinuxMainDispatcher.runPending()
             for (w in windows) w.renderIfNeeded()
-            if (!isRunning()) break
+            if (isRunning()) waitForEvents(windows.filter { it.nativeHandle != null })
+        }
+    }
 
-            val open = windows.filter { it.nativeHandle != null }
-            var timeout = LinuxMainDispatcher.nextTimeoutMs()
-            memScoped {
-                val fds = allocArray<pollfd>(open.size + 1)
-                fds[0].fd = LinuxMainDispatcher.wakeFd
-                fds[0].events = POLLIN.toShort()
-                val prepared = BooleanArray(open.size)
-                open.forEachIndexed { i, w ->
-                    val handle = w.nativeHandle!!
-                    prepared[i] = cwl_prepare(handle) == 0
-                    fds[i + 1].fd = if (prepared[i]) cwl_fd(handle) else -1
-                    fds[i + 1].events = POLLIN.toShort()
-                    val t = cwl_timeout(handle)
-                    if (t >= 0 && (timeout < 0 || t < timeout)) timeout = t
-                }
-                val r = poll(fds, (open.size + 1).toULong(), timeout)
-                if (debugLoop) println("[loop] poll timeout=$timeout r=$r prepared=${prepared.toList()} rev=${(0..open.size).map { fds[it].revents }}")
-                if (r < 0 && errno != EINTR) error("poll failed: errno $errno")
-                open.forEachIndexed { i, w ->
-                    val handle = w.nativeHandle ?: return@forEachIndexed
-                    if (!prepared[i]) return@forEachIndexed
-                    val revents = if (r > 0) fds[i + 1].revents.toInt() else 0
-                    if (cwl_process(handle, revents) < 0) {
-                        // The compositor went away; treat it as a close request.
-                        w.visible = false
-                    }
-                }
+    /**
+     * Sleeps until one of [open]'s Wayland connections or the wake fd is readable, or until the
+     * next timer / key repeat is due, then reads and dispatches the windows' events.
+     */
+    private fun waitForEvents(open: List<LinuxWindow>) = memScoped {
+        val fds = allocArray<pollfd>(open.size + 1)
+        fds[0].fd = LinuxMainDispatcher.wakeFd
+        fds[0].events = POLLIN.toShort()
+        var timeout = LinuxMainDispatcher.nextTimeoutMs()
+        // prepare_read must be paired with read or cancel for every window that prepared.
+        val prepared = BooleanArray(open.size)
+        open.forEachIndexed { i, w ->
+            val handle = w.nativeHandle!!
+            prepared[i] = cwl_prepare(handle) == 0
+            fds[i + 1].fd = if (prepared[i]) cwl_fd(handle) else -1
+            fds[i + 1].events = POLLIN.toShort()
+            timeout = earliest(timeout, cwl_timeout(handle))
+        }
+        val r = poll(fds, (open.size + 1).toULong(), timeout)
+        if (debugLoop) {
+            val revents = (0..open.size).map { fds[it].revents }
+            println("[loop] poll timeout=$timeout r=$r revents=$revents")
+        }
+        if (r < 0 && errno != EINTR) error("poll failed: errno $errno")
+        open.forEachIndexed { i, w ->
+            val handle = w.nativeHandle
+            if (handle != null && prepared[i]) {
+                val revents = if (r > 0) fds[i + 1].revents.toInt() else 0
+                // A dead connection means the compositor went away; treat it as a close.
+                if (cwl_process(handle, revents) < 0) w.visible = false
             }
         }
     }
+
+    /** The sooner of two poll timeouts, where -1 means "no limit". */
+    private fun earliest(a: Int, b: Int): Int =
+        when {
+            a < 0 -> b
+            b < 0 -> a
+            else -> minOf(a, b)
+        }
 }

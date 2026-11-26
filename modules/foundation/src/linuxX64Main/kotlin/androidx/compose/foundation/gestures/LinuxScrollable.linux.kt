@@ -28,8 +28,8 @@ internal actual fun CompositionLocalConsumerModifierNode.platformScrollConfig():
     LinuxScrollConfig
 
 /**
- * Scroll deltas arrive in wheel "lines" (one notch = 1; touchpad motion is scaled to match), so
- * use the desktop target's Linux rule: one line scrolls 64dp.
+ * Scroll deltas arrive in wheel "lines" (one notch = 1; touchpad motion is scaled to match), so use
+ * the desktop target's Linux rule: one line scrolls 64dp.
  */
 private object LinuxScrollConfig : ScrollConfig {
     override fun Density.calculateMouseWheelScroll(event: PointerEvent, bounds: IntSize): Offset {

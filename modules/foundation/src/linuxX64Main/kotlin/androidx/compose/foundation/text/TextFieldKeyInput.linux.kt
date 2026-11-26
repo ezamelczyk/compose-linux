@@ -24,16 +24,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 
 internal actual val KeyEvent.isTypedEvent: Boolean
-    get() = type == KeyEventType.KeyDown &&
-        !isISOControl(utf16CodePoint) &&
-        !isAppKitReserved(utf16CodePoint) &&
-        !isMetaPressed &&
-        !isCtrlPressed
+    get() =
+        type == KeyEventType.KeyDown &&
+            !utf16CodePoint.toChar().isISOControl() &&
+            !isMetaPressed &&
+            !isCtrlPressed
 
-private fun isISOControl(codePoint: Int): Boolean =
-    codePoint in 0x00..0x1F ||
-    codePoint in 0x7F..0x9F
-
-// https://www.unicode.org/Public/MAPPINGS/VENDORS/APPLE/CORPCHAR.TXT
-private fun isAppKitReserved(codePoint: Int): Boolean =
-    codePoint in 0xF700..0xF8FF
+// Unlike macOS (AppKit reserves U+F700–U+F8FF for function keys), Linux has no reserved
+// private-use range, so every non-control character is typed.

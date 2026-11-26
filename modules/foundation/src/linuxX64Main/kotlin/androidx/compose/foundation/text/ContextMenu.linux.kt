@@ -24,18 +24,18 @@ import androidx.compose.runtime.Composable
 @Composable
 internal actual fun ContextMenuArea(
     manager: TextFieldSelectionManager,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) = CommonContextMenuArea(manager, content)
 
 @Composable
 internal actual fun ContextMenuArea(
     selectionState: TextFieldSelectionState,
     enabled: Boolean,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) = CommonContextMenuArea(selectionState, enabled, content)
 
 @Composable
 internal actual fun ContextMenuArea(
     manager: SelectionManager,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) = CommonContextMenuArea(manager, content)
